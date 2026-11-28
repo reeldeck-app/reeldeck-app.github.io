@@ -209,16 +209,22 @@
   .ilustracion:hover img { transform: translateY(-6px) scale(1.01); box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 0 80px rgba(255, 107, 61, .2); }
   .ilustracion figcaption { color: var(--tenue); font-size: 14px; margin-top: 16px; }
 
-  /* video de presentación (hecho con ReelDeck): 16:9 en escritorio, 4:5 en celular */
-  .video-demo { margin: 40px auto 0; max-width: 1000px; text-align: center; }
+  /* video de presentación (hecho con ReelDeck): dos versiones y el CSS muestra una sola.
+     El video oculto no se descarga (preload="none" y display: none). */
+  .video-demo { margin: 40px auto 0; max-width: 1000px; }
   .video-demo video {
-    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--superficie);
+    display: block; width: 100%; height: auto; background: var(--superficie);
     border-radius: 26px; border: 1px solid var(--borde2);
     box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 0 70px rgba(255, 107, 61, .16);
   }
-  .video-demo.vertical { max-width: 460px; }
-  .video-demo.vertical video { aspect-ratio: 4 / 5; border-radius: 22px; }
-  .video-demo figcaption { color: var(--tenue); font-size: 14px; margin-top: 16px; }
+  .video-demo .v-horizontal { aspect-ratio: 16 / 9; }
+  .video-demo .v-vertical { display: none; aspect-ratio: 4 / 5; border-radius: 22px; }
+  /* celulares (y tablets pequeñas en vertical): versión 4:5 */
+  @media (max-width: 640px), (orientation: portrait) and (max-width: 820px) {
+    .video-demo { max-width: 460px; }
+    .video-demo .v-horizontal { display: none; }
+    .video-demo .v-vertical { display: block; }
+  }
 
   /* ---------- funciones ---------- */
   .funciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -547,15 +553,16 @@
       <h2 class="revela">Míralo en 30 segundos</h2>
       <p class="bajada revela">Este video lo produjo ReelDeck a partir de una nota de voz: subtítulos palabra por palabra, datos que aparecen cuando se nombran, música original y un archivo por formato.</p>
     </div>
-    <figure class="video-demo revela" id="video-demo">
-      <video controls playsinline preload="none" width="1280" height="720"
-             poster="video/portada-16x9.webp"
-             data-vertical="video/reeldeck-4x5.mp4" data-poster-vertical="video/portada-4x5.webp"
-             aria-label="Video de presentación de ReelDeck">
+    <div class="video-demo revela" id="video-demo">
+      <video class="v-horizontal" controls playsinline preload="none" width="1280" height="720"
+             poster="video/portada-16x9.webp" aria-label="Video de presentación de ReelDeck">
         <source src="video/reeldeck-16x9.mp4" type="video/mp4">
       </video>
-      <figcaption>Con sonido. En el celular se ve la versión 4:5; en pantallas grandes, la 16:9.</figcaption>
-    </figure>
+      <video class="v-vertical" controls playsinline preload="none" width="864" height="1080"
+             poster="video/portada-4x5.webp" aria-label="Video de presentación de ReelDeck">
+        <source src="video/reeldeck-4x5.mp4" type="video/mp4">
+      </video>
+    </div>
   </div>
 </section>
 
@@ -765,18 +772,6 @@
 </div>
 
 <script>
-  // Video: en celular se cambia a la versión 4:5 antes de que se descargue nada (preload="none")
-  (function () {
-    var fig = document.getElementById("video-demo");
-    if (!fig || !window.matchMedia("(max-width: 640px)").matches) return;
-    var v = fig.querySelector("video");
-    v.poster = v.dataset.posterVertical;
-    v.querySelector("source").src = v.dataset.vertical;
-    v.setAttribute("width", "864"); v.setAttribute("height", "1080");
-    v.load();
-    fig.classList.add("vertical");
-  })();
-
   // Mejora progresiva: sin JavaScript la página se ve completa; con JavaScript, los bloques aparecen al hacer scroll.
   (function () {
     var poco = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
