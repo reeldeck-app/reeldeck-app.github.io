@@ -11,7 +11,7 @@
 <!-- Vista previa al compartir el enlace (imagen generada con IA: ver PROMPTS-IMAGENES.md, imagen 1) -->
 <meta property="og:title" content="ReelDeck · Reels de marca con Claude Code">
 <meta property="og:description" content="Del guion y el material de una marca a reels listos para publicar. Preventa: 20 licencias a USD 39.">
-<meta property="og:image" content="https://reeldeck-app.github.io/img/og-reeldeck.png">
+<meta property="og:image" content="https://reeldeck-51p.pages.dev/img/og-reeldeck.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -189,7 +189,7 @@
   .caja:hover { transform: translateY(-6px); background: var(--superficie2); box-shadow: 0 24px 50px rgba(0, 0, 0, .4); }
   .caja:hover::before { opacity: 1; }
   .caja p { color: var(--sub); font-size: 16px; }
-  .icono-caja { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; margin-bottom: 20px; background: rgba(255, 107, 61, .12); color: var(--acento); transition: transform .45s var(--curva), background .3s, color .3s; }
+  .icono-caja { width: 52px; height: 52px; flex: none; border-radius: 15px; display: grid; place-items: center; margin-bottom: 20px; background: rgba(255, 107, 61, .12); color: var(--acento); transition: transform .45s var(--curva), background .3s, color .3s; }
   .icono-caja.violeta { background: rgba(139, 124, 255, .14); color: var(--acento2); }
   .icono-caja.verde { background: rgba(61, 220, 151, .12); color: var(--ok); }
   .icono-caja.rojo { background: rgba(255, 107, 129, .12); color: var(--malo); }
@@ -380,6 +380,12 @@
     .flotante { font-size: 12px; padding: 8px 10px; }
     .flotante.f1 { left: 0; } .flotante.f2 { right: 0; } .flotante.f3 { display: none; }
     .r2, .r3, .r4, .funciones { grid-template-columns: 1fr; }
+    .funciones { gap: 4px; }
+    .funcion { gap: 14px; padding: 14px 4px; }
+    .funcion .icono-caja { width: 42px; height: 42px; border-radius: 12px; }
+    .funcion .icono-caja .ico { width: 22px; height: 22px; }
+    .funcion b { font-size: 16px; line-height: 1.35; margin-bottom: 4px; }
+    .funcion span { font-size: 14px; line-height: 1.55; }
     .r3 .caja:last-child:nth-child(3) { grid-column: auto; }
     .caja { padding: 24px; }
     .cifra b { font-size: 28px; }
@@ -411,8 +417,8 @@
     .cta-movil small { display: block; color: var(--sub); font-size: 12px; }
   }
 </style>
-<link rel="canonical" href="https://reeldeck-app.github.io/">
-<meta property="og:url" content="https://reeldeck-app.github.io/">
+<link rel="canonical" href="https://reeldeck-51p.pages.dev/">
+<meta property="og:url" content="https://reeldeck-51p.pages.dev/">
 </head>
 <body>
 
