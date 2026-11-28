@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReelDeck · Reels de marca con Claude Code</title>
+<meta name="description" content="ReelDeck convierte el guion, el logo y el material de una marca en reels con voz, subtítulos, música y portada. Un plugin para Claude Code. Preventa: USD 39.">
+<meta name="theme-color" content="#0B0D17">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<!-- Vista previa al compartir el enlace (imagen generada con IA: ver PROMPTS-IMAGENES.md, imagen 1) -->
+<meta property="og:title" content="ReelDeck · Reels de marca con Claude Code">
+<meta property="og:description" content="Del guion y el material de una marca a reels listos para publicar. Preventa: 20 licencias a USD 39.">
+<meta property="og:image" content="img/og-reeldeck.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #0B0D17;
+    --fondo2: #10142A;
+    --superficie: #151A31;
+    --superficie2: #1B2140;
+    --borde: #262D52;
+    --borde2: #343D6E;
+    --texto: #F2F4FF;
+    --sub: #A9B0D6;
+    --tenue: #7C84B0;
+    --acento: #FF6B3D;
+    --acento-claro: #FF9470;
+    --acento2: #8B7CFF;
+    --ok: #3DDC97;
+    --malo: #FF6B81;
+    --radio: 22px;
+    --curva: cubic-bezier(.2, .8, .2, 1);
+    --sombra: 0 20px 60px rgba(0, 0, 0, .45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body {
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+  :focus-visible { outline: 3px solid var(--acento2); outline-offset: 3px; border-radius: 8px; }
+  ::selection { background: var(--acento); color: #1A0D06; }
+  .envoltura { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: "Sora", system-ui, sans-serif; line-height: 1.12; letter-spacing: -.02em; }
+  h2 { font-size: clamp(30px, 4.2vw, 46px); margin-bottom: 16px; }
+  h3 { font-size: 20px; margin-bottom: 8px; }
+  .clave { background: linear-gradient(90deg, var(--acento), var(--acento-claro)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sobretitulo { display: inline-flex; align-items: center; gap: 8px; color: var(--acento); font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 14px; }
+  .sobretitulo svg { width: 18px; height: 18px; }
+  .bajada { color: var(--sub); max-width: 680px; font-size: 18px; margin-bottom: 48px; }
+  .centro { text-align: center; }
+  .centro .bajada { margin-left: auto; margin-right: auto; }
+  section { padding: 104px 0; position: relative; }
+  .alterna { background: var(--fondo2); }
+  .ico { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- botones ---------- */
+  .boton {
+    position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background: linear-gradient(135deg, var(--acento), #FF8550); color: #1A0D06; font-weight: 700; font-size: 16px;
+    padding: 15px 28px; border-radius: 999px; text-decoration: none; border: 0; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(255, 107, 61, .35);
+    transition: transform .35s var(--curva), box-shadow .35s var(--curva);
+  }
+  .boton::after { /* brillo que cruza al pasar el mouse */
+    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent);
+    transform: skewX(-20deg); transition: left .7s var(--curva);
+  }
+  .boton:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(255, 107, 61, .5); }
+  .boton:hover::after { left: 130%; }
+  .boton:active { transform: translateY(-1px) scale(.98); }
+  .boton .ico { width: 20px; height: 20px; transition: transform .35s var(--curva); }
+  .boton:hover .ico { transform: translateX(4px); }
+  .boton.secundario { background: rgba(255, 255, 255, .03); color: var(--texto); border: 1.5px solid var(--borde2); box-shadow: none; }
+  .boton.secundario:hover { border-color: var(--acento2); background: rgba(139, 124, 255, .1); box-shadow: 0 10px 30px rgba(139, 124, 255, .2); }
+  .boton.chico { padding: 10px 20px; font-size: 15px; }
+  .boton.ancho { width: 100%; }
+
+  /* ---------- barra superior ---------- */
+  header { position: sticky; top: 0; z-index: 50; background: rgba(11, 13, 23, .72); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid rgba(38, 45, 82, .7); transition: background .3s; }
+  header .envoltura { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-family: "Sora"; font-weight: 800; font-size: 22px; letter-spacing: -.03em; text-decoration: none; }
+  .logo .marca { width: 36px; height: 36px; border-radius: 9px; box-shadow: 0 6px 18px rgba(255, 107, 61, .3); transition: transform .4s var(--curva); }
+  .logo:hover .marca { transform: rotate(-8deg) scale(1.06); }
+  .logo .nombre span { color: var(--acento); }
+  nav ul { display: flex; gap: 6px; list-style: none; }
+  nav a { position: relative; display: block; padding: 8px 14px; color: var(--sub); text-decoration: none; font-weight: 500; font-size: 15px; border-radius: 10px; transition: color .25s, background .25s; }
+  nav a::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; background: var(--acento); border-radius: 2px; transform: scaleX(0); transform-origin: left; transition: transform .35s var(--curva); }
+  nav a:hover { color: var(--texto); background: rgba(255, 255, 255, .04); }
+  nav a:hover::after { transform: scaleX(1); }
+  .menu-movil { display: none; position: relative; }
+  .menu-movil summary { list-style: none; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--borde2); transition: background .25s; }
+  .menu-movil summary::-webkit-details-marker { display: none; }
+  .menu-movil summary:hover { background: var(--superficie); }
+  .menu-movil[open] summary { background: var(--superficie2); }
+  .menu-movil .panel { position: absolute; right: 0; top: 54px; width: 240px; background: var(--superficie); border: 1px solid var(--borde2); border-radius: 18px; padding: 10px; box-shadow: var(--sombra); animation: aparece .25s var(--curva); }
+  .menu-movil .panel a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: var(--sub); font-weight: 500; }
+  .menu-movil .panel a:hover { background: var(--superficie2); color: var(--texto); }
+  .menu-movil .panel .ico { width: 18px; height: 18px; color: var(--acento); }
+  @keyframes aparece { from { opacity: 0; transform: translateY(-6px); } }
+
+  /* ---------- portada ---------- */
+  .portada { padding: 88px 0 110px; overflow: hidden; }
+  .portada::before { /* fondo generado con IA (opcional): img/fondo-portada.webp — imagen 2 */
+    content: ""; position: absolute; inset: 0; background: url("img/fondo-portada.webp") center/cover no-repeat; opacity: .35; pointer-events: none;
+  }
+  .portada::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 78% 30%, rgba(139, 124, 255, .22), transparent 45%), radial-gradient(circle at 12% 85%, rgba(255, 107, 61, .16), transparent 45%);
+  }
+  .portada .envoltura { position: relative; z-index: 1; display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; }
+  .etiqueta { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 107, 61, .5); background: rgba(255, 107, 61, .08); color: var(--acento-claro); border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 700; letter-spacing: .1em; margin-bottom: 22px; }
+  .etiqueta .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 0 rgba(255, 107, 61, .7); animation: pulso 2s infinite; }
+  @keyframes pulso { 70% { box-shadow: 0 0 0 10px rgba(255, 107, 61, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 107, 61, 0); } }
+  .portada h1 { font-size: clamp(38px, 5.6vw, 66px); margin-bottom: 22px; }
+  .portada .lead { font-size: clamp(18px, 1.6vw, 21px); color: var(--sub); margin-bottom: 34px; max-width: 580px; }
+  .acciones { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .garantias { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 28px; color: var(--sub); font-size: 14px; }
+  .garantias span { display: inline-flex; align-items: center; gap: 8px; }
+  .garantias .ico { width: 18px; height: 18px; color: var(--ok); }
+
+  /* celular con un reel animado (solo CSS) */
+  .escenario { position: relative; display: grid; place-items: center; }
+  .celular { width: 290px; height: 590px; border-radius: 46px; padding: 12px; background: linear-gradient(160deg, #2A3160, #141933); box-shadow: 0 40px 100px rgba(0, 0, 0, .65), 0 0 80px rgba(139, 124, 255, .25), inset 0 0 0 1px rgba(255, 255, 255, .08); position: relative; transition: transform .6s var(--curva); }
+  .escenario:hover .celular { transform: rotate(-2deg) translateY(-6px); }
+  .pantalla { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #0E1226; }
+  .pantalla .isla { position: absolute; top: 10px; left: 50%; width: 90px; height: 24px; margin-left: -45px; border-radius: 20px; background: #05060c; z-index: 3; }
+  .pantalla .luz { position: absolute; inset: -20%; background: radial-gradient(circle at 30% 30%, rgba(255, 107, 61, .4), transparent 45%), radial-gradient(circle at 70% 75%, rgba(139, 124, 255, .4), transparent 50%); animation: luz 9s ease-in-out infinite alternate; }
+  @keyframes luz { to { transform: scale(1.2) rotate(10deg); } }
+  .pantalla .rejilla-fondo { position: absolute; inset: 0; background-image: linear-gradient(rgba(242, 244, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(242, 244, 255, .05) 1px, transparent 1px); background-size: 28px 28px; animation: desliza 12s linear infinite; }
+  @keyframes desliza { to { background-position: 28px 56px; } }
+  .pantalla .tit { position: absolute; top: 56px; left: 22px; right: 22px; font-family: "Sora"; font-weight: 800; font-size: 24px; line-height: 1.15; }
+  .pantalla .tit span { color: var(--acento); }
+  .pantalla .tarjeta { position: absolute; top: 172px; left: 20px; right: 20px; padding: 24px 0; border-radius: 20px; background: rgba(21, 26, 49, .92); border: 1.5px solid var(--borde2); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: flota 4s ease-in-out infinite; }
+  .pantalla .tarjeta small { color: var(--sub); font-size: 11px; letter-spacing: .18em; }
+  .pantalla .antes { color: var(--tenue); font-family: "Sora"; font-weight: 700; text-decoration: line-through; text-decoration-color: var(--acento); }
+  .pantalla .precio { font-family: "Sora"; font-weight: 800; font-size: 58px; line-height: 1; }
+  .pantalla .precio b { color: var(--acento); font-size: 28px; margin-right: 4px; vertical-align: top; }
+  .pantalla .pild { border: 1.5px solid var(--acento2); color: var(--acento2); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 2px 12px; }
+  @keyframes flota { 50% { transform: translateY(-7px); } }
+  .pantalla .sello { position: absolute; top: 150px; right: 14px; transform: rotate(8deg); background: var(--acento); color: #1A0D06; font-family: "Sora"; font-weight: 800; font-size: 14px; padding: 6px 12px; border-radius: 10px; box-shadow: 0 8px 20px rgba(255, 107, 61, .45); animation: sello 4s var(--curva) infinite; }
+  @keyframes sello { 0%, 15% { transform: rotate(8deg) scale(0); } 25%, 100% { transform: rotate(8deg) scale(1); } }
+  .pantalla .subt { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); background: rgba(11, 13, 23, .88); border-radius: 12px; padding: 7px 16px; font-family: "Sora"; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .pantalla .subt span { color: var(--acento); }
+  .pantalla .barra-ui { position: absolute; right: 12px; bottom: 150px; display: flex; flex-direction: column; gap: 14px; opacity: .8; }
+  .pantalla .barra-ui i { width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+  .flotante { position: absolute; display: flex; align-items: center; gap: 10px; background: rgba(21, 26, 49, .92); border: 1px solid var(--borde2); border-radius: 16px; padding: 10px 14px; font-size: 14px; font-weight: 600; box-shadow: var(--sombra); backdrop-filter: blur(8px); animation: flota 5s ease-in-out infinite; }
+  .flotante .ico { width: 20px; height: 20px; }
+  .flotante.f1 { top: 44%; left: -6%; color: var(--ok); }
+  .flotante.f2 { top: -1%; right: -6%; color: var(--acento2); animation-delay: -2.5s; }
+  .flotante.f3 { bottom: 7%; right: -2%; color: var(--acento-claro); animation-delay: -1.2s; }
+  .flotante span { color: var(--texto); }
+
+  /* ---------- franja de cifras ---------- */
+  .cifras { padding: 0; margin-top: -40px; position: relative; z-index: 2; }
+  .cifras .envoltura > div { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+  .cifra { padding: 26px 20px; text-align: center; border-right: 1px solid var(--borde); }
+  .cifra:last-child { border-right: 0; }
+  .cifra b { display: block; font-family: "Sora"; font-size: 34px; line-height: 1.1; }
+  .cifra span { color: var(--sub); font-size: 14px; }
+
+  /* ---------- tarjetas ---------- */
+  .rejilla { display: grid; gap: 22px; }
+  .r3 { grid-template-columns: repeat(3, 1fr); }
+  .r4 { grid-template-columns: repeat(4, 1fr); }
+  .r2 { grid-template-columns: repeat(2, 1fr); }
+  .caja {
+    position: relative; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 28px;
+    transition: transform .45s var(--curva), border-color .3s, box-shadow .45s var(--curva), background .3s;
+  }
+  .caja::before { /* borde con degradado que aparece al pasar el mouse */
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, var(--acento), transparent 40%, transparent 60%, var(--acento2));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0; transition: opacity .35s;
+  }
+  .caja:hover { transform: translateY(-6px); background: var(--superficie2); box-shadow: 0 24px 50px rgba(0, 0, 0, .4); }
+  .caja:hover::before { opacity: 1; }
+  .caja p { color: var(--sub); font-size: 16px; }
+  .icono-caja { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; margin-bottom: 20px; background: rgba(255, 107, 61, .12); color: var(--acento); transition: transform .45s var(--curva), background .3s, color .3s; }
+  .icono-caja.violeta { background: rgba(139, 124, 255, .14); color: var(--acento2); }
+  .icono-caja.verde { background: rgba(61, 220, 151, .12); color: var(--ok); }
+  .icono-caja.rojo { background: rgba(255, 107, 129, .12); color: var(--malo); }
+  .caja:hover .icono-caja { transform: scale(1.08) rotate(-6deg); }
+  .icono-caja .ico { width: 26px; height: 26px; }
+  .paso-num { position: absolute; top: 24px; right: 26px; font-family: "Sora"; font-weight: 800; font-size: 44px; line-height: 1; color: rgba(242, 244, 255, .06); transition: color .35s; }
+  .caja:hover .paso-num { color: rgba(255, 107, 61, .22); }
+
+  /* conector entre pasos */
+  .pasos { position: relative; }
+  .pasos::before { content: ""; position: absolute; top: 54px; left: 16%; right: 16%; height: 2px; background: linear-gradient(90deg, transparent, var(--borde2) 20%, var(--borde2) 80%, transparent); z-index: 0; }
+  .pasos .caja { z-index: 1; }
+
+  /* ilustración del flujo (imagen generada con IA) */
+  .ilustracion { margin: 56px auto 0; max-width: 1000px; text-align: center; }
+  .ilustracion img { width: 100%; height: auto; border-radius: 26px; border: 1px solid var(--borde); box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 0 60px rgba(139, 124, 255, .15); transition: transform .6s var(--curva), box-shadow .6s var(--curva); }
+  .ilustracion:hover img { transform: translateY(-6px) scale(1.01); box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 0 80px rgba(255, 107, 61, .2); }
+  .ilustracion figcaption { color: var(--tenue); font-size: 14px; margin-top: 16px; }
+
+  /* video de presentación (hecho con ReelDeck): 16:9 en escritorio, 4:5 en celular */
+  .video-demo { margin: 40px auto 0; max-width: 1000px; text-align: center; }
+  .video-demo video {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--superficie);
+    border-radius: 26px; border: 1px solid var(--borde2);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 0 70px rgba(255, 107, 61, .16);
+  }
+  .video-demo.vertical { max-width: 460px; }
+  .video-demo.vertical video { aspect-ratio: 4 / 5; border-radius: 22px; }
+  .video-demo figcaption { color: var(--tenue); font-size: 14px; margin-top: 16px; }
+
+  /* ---------- funciones ---------- */
+  .funciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .funcion { display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: 18px; border: 1px solid transparent; transition: background .3s, border-color .3s, transform .4s var(--curva); }
+  .funcion:hover { background: var(--superficie); border-color: var(--borde); transform: translateX(4px); }
+  .funcion .icono-caja { margin: 0; width: 46px; height: 46px; border-radius: 13px; }
+  .funcion:hover .icono-caja { transform: scale(1.08) rotate(-6deg); }
+  .funcion b { display: block; font-size: 17px; margin-bottom: 2px; }
+  .funcion span { color: var(--sub); font-size: 15px; }
+
+  /* ---------- formatos ---------- */
+  .formatos { display: flex; align-items: flex-end; justify-content: center; gap: 26px; flex-wrap: wrap; }
+  .formato { text-align: center; }
+  .marco {
+    border-radius: 18px; border: 1.5px solid var(--borde2); position: relative; overflow: hidden; margin: 0 auto 14px;
+    background: linear-gradient(160deg, rgba(255, 107, 61, .25), rgba(139, 124, 255, .25)) center/cover, var(--superficie);
+    transition: transform .45s var(--curva), box-shadow .45s var(--curva), border-color .3s;
+  }
+  .formato:hover .marco { transform: translateY(-8px); border-color: var(--acento); box-shadow: 0 20px 40px rgba(255, 107, 61, .2); }
+  /* miniaturas generadas con IA (opcionales): img/formato-*.webp — imagen 4 */
+  .m916 { width: 140px; height: 249px; background-image: url("img/formato-916.webp"), linear-gradient(160deg, rgba(255, 107, 61, .3), rgba(139, 124, 255, .3)); }
+  .m45 { width: 176px; height: 220px; background-image: url("img/formato-45.webp"), linear-gradient(160deg, rgba(139, 124, 255, .3), rgba(61, 220, 151, .2)); }
+  .m11 { width: 200px; height: 200px; background-image: url("img/formato-11.webp"), linear-gradient(160deg, rgba(61, 220, 151, .2), rgba(255, 107, 61, .3)); }
+  .m169 { width: 300px; height: 169px; background-image: url("img/formato-169.webp"), linear-gradient(160deg, rgba(255, 107, 61, .25), rgba(139, 124, 255, .3)); }
+  .formato b { display: block; font-family: "Sora"; }
+  .formato span { color: var(--sub); font-size: 14px; }
+
+  /* ---------- para quién ---------- */
+  .lista-check { list-style: none; display: grid; gap: 14px; margin-top: 18px; }
+  .lista-check li { display: flex; gap: 12px; align-items: flex-start; color: var(--sub); }
+  .lista-check li b { color: var(--texto); }
+  .lista-check .ico { width: 22px; height: 22px; color: var(--ok); margin-top: 2px; }
+  .lista-req .ico { color: var(--acento2); }
+
+  /* ---------- comparación ---------- */
+  .tabla { border-radius: var(--radio); border: 1px solid var(--borde); overflow: hidden; background: var(--superficie); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 18px 20px; text-align: left; border-bottom: 1px solid var(--borde); font-size: 15px; vertical-align: top; }
+  tbody tr { transition: background .25s; }
+  tbody tr:hover { background: var(--superficie2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { font-family: "Sora"; font-size: 15px; background: var(--superficie2); }
+  th.nosotros, td.nosotros { background: rgba(255, 107, 61, .07); color: var(--texto); }
+  th.nosotros { color: var(--acento); }
+  td:first-child { color: var(--tenue); font-weight: 600; }
+  td { color: var(--sub); }
+  td .ico { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+  .si { color: var(--ok); }
+  .no { color: var(--malo); }
+
+  /* ---------- precio ---------- */
+  .planes { display: grid; grid-template-columns: 1.15fr .85fr; gap: 26px; align-items: stretch; }
+  .plan { position: relative; background: var(--superficie); border: 1.5px solid var(--borde); border-radius: 28px; padding: 38px; transition: transform .45s var(--curva), box-shadow .45s var(--curva); }
+  .plan.destacado { border-color: transparent; background: linear-gradient(var(--superficie), var(--superficie)) padding-box, linear-gradient(135deg, var(--acento), var(--acento2)) border-box; box-shadow: 0 0 80px rgba(255, 107, 61, .16); }
+  .plan.destacado:hover { transform: translateY(-6px); box-shadow: 0 30px 80px rgba(255, 107, 61, .25); }
+  .plan .tag { position: absolute; top: -15px; left: 34px; display: inline-flex; align-items: center; gap: 6px; background: var(--acento); color: #1A0D06; font-weight: 800; font-size: 13px; letter-spacing: .08em; padding: 5px 14px; border-radius: 999px; }
+  .plan .tag .ico { width: 15px; height: 15px; }
+  .plan .monto { font-family: "Sora"; font-weight: 800; font-size: clamp(48px, 6vw, 64px); line-height: 1; margin: 16px 0 6px; }
+  .plan .monto small { font-size: 18px; color: var(--sub); font-weight: 600; }
+  .plan .antes { color: var(--tenue); margin-bottom: 8px; }
+  .plan .antes s { text-decoration-color: var(--acento); }
+  .plan .ahorro { display: inline-block; background: rgba(61, 220, 151, .12); color: var(--ok); font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 8px; margin-left: 8px; }
+  .plan ul { list-style: none; margin: 22px 0 28px; display: grid; gap: 10px; }
+  .plan li { display: flex; gap: 12px; color: var(--sub); }
+  .plan li .ico { width: 20px; height: 20px; color: var(--ok); margin-top: 3px; }
+  .plan li b { color: var(--texto); }
+  .plan.info li .ico { color: var(--acento2); }
+  .cupos { display: flex; align-items: center; gap: 12px; color: var(--sub); font-size: 14px; margin-top: 16px; }
+  .barra { flex: 1; height: 8px; background: var(--borde); border-radius: 999px; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--acento), var(--acento-claro)); border-radius: 999px; }
+  .pago-seguro { display: flex; align-items: center; gap: 8px; justify-content: center; color: var(--tenue); font-size: 13px; margin-top: 14px; }
+  .pago-seguro .ico { width: 16px; height: 16px; }
+
+  /* ---------- preguntas ---------- */
+  .faq { max-width: 820px; margin: 0 auto; }
+  details.pregunta { background: var(--superficie); border: 1px solid var(--borde); border-radius: 18px; margin-bottom: 12px; transition: border-color .3s, background .3s; }
+  details.pregunta:hover { border-color: var(--borde2); }
+  details.pregunta[open] { border-color: rgba(255, 107, 61, .45); background: var(--superficie2); }
+  details.pregunta summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 14px; padding: 20px 24px; font-weight: 600; }
+  details.pregunta summary::-webkit-details-marker { display: none; }
+  details.pregunta summary .ico { color: var(--acento2); }
+  details.pregunta summary .mas { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--fondo2); transition: transform .35s var(--curva), background .3s; }
+  details.pregunta summary .mas .ico { width: 16px; height: 16px; color: var(--acento); }
+  details.pregunta[open] summary .mas { transform: rotate(45deg); background: rgba(255, 107, 61, .15); }
+  details.pregunta p { color: var(--sub); padding: 0 24px 22px 62px; animation: aparece .3s var(--curva); }
+
+  /* ---------- cierre ---------- */
+  .final { overflow: hidden; }
+  .final .caja-final { position: relative; text-align: center; border-radius: 32px; padding: 72px 32px; background: radial-gradient(circle at 50% 0%, rgba(255, 107, 61, .25), transparent 60%), var(--superficie); border: 1px solid var(--borde); overflow: hidden; }
+  .final .caja-final::before { /* imagen generada con IA (opcional): img/cierre.webp — imagen 5 */
+    content: ""; position: absolute; inset: 0; background: url("img/cierre.webp") center/cover no-repeat; opacity: .25; pointer-events: none;
+  }
+  .final .caja-final > * { position: relative; }
+  .final .bajada { margin: 0 auto 34px; }
+  footer { border-top: 1px solid var(--borde); padding: 34px 0; color: var(--tenue); font-size: 14px; }
+  footer .envoltura { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  footer nav a { color: var(--tenue); padding: 6px 10px; }
+  footer nav a::after { display: none; }
+
+  /* barra de compra fija en celular */
+  .cta-movil { display: none; }
+
+  /* ---------- aparición al hacer scroll (solo si hay JavaScript y el usuario no pidió menos movimiento) ---------- */
+  .js .revela { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--curva), transform .8s var(--curva); }
+  .js .revela.visible { opacity: 1; transform: none; }
+  .js .revela.d1 { transition-delay: .08s; } .js .revela.d2 { transition-delay: .16s; } .js .revela.d3 { transition-delay: .24s; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .js .revela { opacity: 1; transform: none; }
+  }
+
+  /* ---------- tablet ---------- */
+  @media (max-width: 1080px) {
+    nav.principal { display: none; }
+    .menu-movil { display: block; }
+    .portada .envoltura { grid-template-columns: 1fr 1fr; gap: 36px; }
+    .celular { width: 260px; height: 530px; }
+    .r4 { grid-template-columns: repeat(2, 1fr); }
+    .flotante.f1 { left: -2%; } .flotante.f2 { right: -2%; }
+  }
+  @media (max-width: 900px) {
+    section { padding: 84px 0; }
+    .portada { padding: 56px 0 100px; }
+    .portada .envoltura { grid-template-columns: 1fr; text-align: center; }
+    .portada .lead { margin-left: auto; margin-right: auto; }
+    .acciones, .garantias { justify-content: center; }
+    .escenario { margin-top: 10px; }
+    .r3 { grid-template-columns: 1fr 1fr; }
+    .r3 .caja:last-child:nth-child(3) { grid-column: 1 / -1; }
+    .pasos::before { display: none; }
+    .planes { grid-template-columns: 1fr; }
+    .cifras .envoltura > div { grid-template-columns: repeat(2, 1fr); }
+    .cifra:nth-child(2) { border-right: 0; }
+    .cifra:nth-child(-n+2) { border-bottom: 1px solid var(--borde); }
+  }
+
+  /* ---------- celular ---------- */
+  @media (max-width: 640px) {
+    body { font-size: 16px; padding-bottom: 78px; }
+    .envoltura { padding: 0 16px; }
+    section { padding: 68px 0; }
+    header .envoltura { height: 64px; }
+    header .boton.chico { display: none; }
+    .bajada { font-size: 16px; margin-bottom: 34px; }
+    .portada h1 { font-size: 36px; }
+    .acciones .boton { width: 100%; }
+    .celular { width: 236px; height: 480px; border-radius: 40px; }
+    .pantalla { border-radius: 30px; }
+    .pantalla .tit { font-size: 20px; top: 50px; }
+    .pantalla .precio { font-size: 48px; }
+    .pantalla .tarjeta { top: 150px; }
+    .pantalla .sello { top: 130px; }
+    .flotante { font-size: 12px; padding: 8px 10px; }
+    .flotante.f1 { left: 0; } .flotante.f2 { right: 0; } .flotante.f3 { display: none; }
+    .r2, .r3, .r4, .funciones { grid-template-columns: 1fr; }
+    .r3 .caja:last-child:nth-child(3) { grid-column: auto; }
+    .caja { padding: 24px; }
+    .cifra b { font-size: 28px; }
+    .formatos { gap: 18px; }
+    .m916 { width: 110px; height: 196px; } .m45 { width: 136px; height: 170px; } .m11 { width: 150px; height: 150px; } .m169 { width: 100%; max-width: 320px; height: 180px; }
+    /* la tabla se convierte en tarjetas */
+    .tabla { background: none; border: 0; }
+    table, thead, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    tbody { display: grid; gap: 14px; }
+    tbody tr { background: var(--superficie); border: 1px solid var(--borde); border-radius: 18px; padding: 8px 0; }
+    td { border: 0; padding: 8px 18px; }
+    td:first-child { font-family: "Sora"; color: var(--texto); font-size: 16px; }
+    td:not(:first-child)::before { content: attr(data-col); display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+    td.nosotros { background: rgba(255, 107, 61, .07); }
+    .plan { padding: 30px 22px; }
+    details.pregunta summary { padding: 18px; }
+    details.pregunta p { padding: 0 18px 20px; }
+    .final .caja-final { padding: 56px 20px; }
+    footer .envoltura { flex-direction: column; text-align: center; }
+    .cta-movil {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(16, 20, 42, .92); backdrop-filter: blur(12px); border-top: 1px solid var(--borde2);
+      transform: translateY(110%); transition: transform .4s var(--curva);
+    }
+    .cta-movil.visible { transform: none; }
+    .cta-movil div { line-height: 1.2; }
+    .cta-movil b { font-family: "Sora"; font-size: 18px; }
+    .cta-movil small { display: block; color: var(--sub); font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+
+<!-- Iconos (un solo juego, trazo de 2 px, para mantener el estilo) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-plantilla" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-tarjeta" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
+    <symbol id="i-rehacer" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.3 6.4L3 16M3 21v-5h5"/></symbol>
+    <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+    <symbol id="i-boceto" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-cohete" viewBox="0 0 24 24"><path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.1 2.1 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></symbol>
+    <symbol id="i-microfono" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></symbol>
+    <symbol id="i-subtitulos" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M7 11h3M13 11h4M7 15h6M15 15h2"/></symbol>
+    <symbol id="i-etiqueta" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="11" cy="14" r="3"/><path d="M13.2 16.2L16 19"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></symbol>
+    <symbol id="i-formatos" viewBox="0 0 24 24"><rect x="2.5" y="4" width="8" height="16" rx="1.5"/><rect x="13.5" y="9" width="8" height="8" rx="1.5"/></symbol>
+    <symbol id="i-lote" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+    <symbol id="i-paleta" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-.9-.6-1.4-.6-2.3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></symbol>
+    <symbol id="i-musica" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-usuarios" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+    <symbol id="i-tienda" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-5h6v5"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+    <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3M16 7l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-pregunta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-chispa" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+    <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+    <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+  </defs>
+</svg>
+
+<header id="arriba">
+  <div class="envoltura">
+    <a class="logo" href="#arriba" aria-label="ReelDeck, inicio">
+      <img class="marca" src="img/logo-simbolo.png" alt="" width="36" height="36">
+      <span class="nombre">Reel<span>Deck</span></span>
+    </a>
+    <nav class="principal" aria-label="Secciones">
+      <ul>
+        <li><a href="#como">Cómo funciona</a></li>
+        <li><a href="#incluye">Qué incluye</a></li>
+        <li><a href="#formatos">Formatos</a></li>
+        <li><a href="#precio">Precio</a></li>
+        <li><a href="#preguntas">Preguntas</a></li>
+      </ul>
+    </nav>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="boton chico" href="#precio">Preventa USD 39</a>
+      <details class="menu-movil">
+        <summary aria-label="Abrir menú"><svg class="ico"><use href="#i-menu"/></svg></summary>
+        <div class="panel">
+          <a href="#como"><svg class="ico"><use href="#i-rayo"/></svg>Cómo funciona</a>
+          <a href="#incluye"><svg class="ico"><use href="#i-chispa"/></svg>Qué incluye</a>
+          <a href="#formatos"><svg class="ico"><use href="#i-formatos"/></svg>Formatos</a>
+          <a href="#precio"><svg class="ico"><use href="#i-etiqueta"/></svg>Precio</a>
+          <a href="#preguntas"><svg class="ico"><use href="#i-pregunta"/></svg>Preguntas</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- PORTADA -->
+<section class="portada">
+  <div class="envoltura">
+    <div>
+      <span class="etiqueta revela"><span class="punto"></span>PREVENTA · 20 LICENCIAS</span>
+      <h1 class="revela d1">De tu material a un <span class="clave">reel de marca</span>, con un pedido a Claude.</h1>
+      <p class="lead revela d2">ReelDeck es un plugin para Claude Code que arma reels con voz, subtítulos, música, portada y descripciones a partir del guion, el logo y el material del cliente: PDF, fotos o tomas propias.</p>
+      <div class="acciones revela d3">
+        <a class="boton" href="#precio">Quiero el acceso anticipado <svg class="ico"><use href="#i-flecha"/></svg></a>
+        <a class="boton secundario" href="#video"><svg class="ico"><use href="#i-play"/></svg>Ver el video</a>
+      </div>
+      <div class="garantias revela d3">
+        <span><svg class="ico"><use href="#i-check-circulo"/></svg>Pago único</span>
+        <span><svg class="ico"><use href="#i-check-circulo"/></svg>12 meses de actualizaciones</span>
+        <span><svg class="ico"><use href="#i-check-circulo"/></svg>Garantía de 7 días</span>
+      </div>
+    </div>
+    <div class="escenario revela d2" aria-hidden="true">
+      <div class="celular">
+        <div class="pantalla">
+          <div class="isla"></div>
+          <div class="luz"></div>
+          <div class="rejilla-fondo"></div>
+          <div class="tit">¿Y cuánto <span>cuesta?</span></div>
+          <div class="sello">-24 %</div>
+          <div class="tarjeta">
+            <small>PRECIO DE LANZAMIENTO</small>
+            <div class="antes">S/ 249</div>
+            <div class="precio"><b>S/</b>189</div>
+            <span class="pild">+ IGV</span>
+          </div>
+          <div class="barra-ui"><i></i><i></i><i></i></div>
+          <div class="subt">ciento <span>ochenta</span> y nueve</div>
+        </div>
+      </div>
+      <div class="flotante f1"><svg class="ico"><use href="#i-microfono"/></svg><span>Voz sincronizada</span></div>
+      <div class="flotante f2"><svg class="ico"><use href="#i-subtitulos"/></svg><span>Subtítulos palabra a palabra</span></div>
+      <div class="flotante f3"><svg class="ico"><use href="#i-formatos"/></svg><span>9:16 · 4:5 · 1:1 · 16:9</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CIFRAS (datos reales del producto) -->
+<section class="cifras">
+  <div class="envoltura">
+    <div class="revela">
+      <div class="cifra"><b class="clave">4</b><span>formatos desde el mismo guion</span></div>
+      <div class="cifra"><b class="clave">11</b><span>tipos de escena</span></div>
+      <div class="cifra"><b class="clave">5</b><span>temas visuales</span></div>
+      <div class="cifra"><b class="clave">5</b><span>estilos de música original</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEO DE PRESENTACIÓN (hecho con ReelDeck) -->
+<section id="video" class="alterna">
+  <div class="envoltura">
+    <div class="centro">
+      <span class="sobretitulo revela"><svg class="ico"><use href="#i-play"/></svg>Hecho con ReelDeck</span>
+      <h2 class="revela">Míralo en 30 segundos</h2>
+      <p class="bajada revela">Este video lo produjo ReelDeck a partir de una nota de voz: subtítulos palabra por palabra, datos que aparecen cuando se nombran, música original y un archivo por formato.</p>
+    </div>
+    <figure class="video-demo revela" id="video-demo">
+      <video controls playsinline preload="none" width="1280" height="720"
+             poster="video/portada-16x9.webp"
+             data-vertical="video/reeldeck-4x5.mp4" data-poster-vertical="video/portada-4x5.webp"
+             aria-label="Video de presentación de ReelDeck">
+        <source src="video/reeldeck-16x9.mp4" type="video/mp4">
+      </video>
+      <figcaption>Con sonido. En el celular se ve la versión 4:5; en pantallas grandes, la 16:9.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- PROBLEMA -->
+<section>
+  <div class="envoltura">
+    <span class="sobretitulo revela"><svg class="ico"><use href="#i-reloj"/></svg>El problema</span>
+    <h2 class="revela">Hacer reels de marca cuesta más de lo que parece</h2>
+    <p class="bajada revela">Un reel de 30 segundos bien hecho lleva horas: guion, voz, subtítulos, música, cuidar los colores de la marca y exportar en cada formato. Cuando son 10 productos o 4 redes, se multiplica.</p>
+    <div class="rejilla r3">
+      <div class="caja revela"><div class="icono-caja rojo"><svg class="ico"><use href="#i-plantilla"/></svg></div><h3>Plantillas genéricas</h3><p>Las apps de video se ven iguales para todos y cuesta que respeten los colores y la tipografía del cliente.</p></div>
+      <div class="caja revela d1"><div class="icono-caja rojo"><svg class="ico"><use href="#i-tarjeta"/></svg></div><h3>Suscripciones que suman</h3><p>Las herramientas de video con IA cobran cada mes, y cada video consume créditos.</p></div>
+      <div class="caja revela d2"><div class="icono-caja rojo"><svg class="ico"><use href="#i-rehacer"/></svg></div><h3>Rehacer todo por un cambio</h3><p>Si cambia el precio o el guion, hay que volver a editar el video a mano.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CÓMO FUNCIONA -->
+<section id="como" class="alterna">
+  <div class="envoltura">
+    <div class="centro">
+      <span class="sobretitulo revela"><svg class="ico"><use href="#i-rayo"/></svg>Cómo funciona</span>
+      <h2 class="revela">Tres pasos, y tú apruebas antes de producir</h2>
+      <p class="bajada revela">Le pides el video a Claude en lenguaje normal. ReelDeck lo guía paso a paso y no genera nada hasta que apruebas el boceto.</p>
+    </div>
+    <div class="rejilla r3 pasos">
+      <div class="caja revela"><span class="paso-num">01</span><div class="icono-caja"><svg class="ico"><use href="#i-carpeta"/></svg></div><h3>Le das el material</h3><p>Guion, logo y lo que tengas: un PDF, fotos, tomas de video, tu voz grabada o tu música.</p></div>
+      <div class="caja revela d1"><span class="paso-num">02</span><div class="icono-caja violeta"><svg class="ico"><use href="#i-boceto"/></svg></div><h3>Apruebas el boceto</h3><p>Claude propone escenas, titulares y voz. Corriges lo que quieras antes de producir.</p></div>
+      <div class="caja revela d2"><span class="paso-num">03</span><div class="icono-caja verde"><svg class="ico"><use href="#i-cohete"/></svg></div><h3>Recibes todo listo</h3><p>Videos en cada formato, portada y descripciones para TikTok, Instagram y Facebook, con control de calidad automático.</p></div>
+    </div>
+    <figure class="ilustracion revela">
+      <img src="img/flujo.webp" width="1600" height="900" loading="lazy" alt="Un PDF, una foto, una imagen y un audio se convierten en tres reels verticales con precio y subtítulos.">
+      <figcaption>Tu material entra por un lado; los reels de marca salen por el otro.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- QUÉ INCLUYE -->
+<section id="incluye">
+  <div class="envoltura">
+    <span class="sobretitulo revela"><svg class="ico"><use href="#i-chispa"/></svg>Qué incluye</span>
+    <h2 class="revela">Un estudio de video completo dentro de Claude</h2>
+    <p class="bajada revela">Todo se ajusta desde un solo archivo de configuración, sin tocar código.</p>
+    <div class="funciones">
+      <div class="funcion revela"><div class="icono-caja"><svg class="ico"><use href="#i-microfono"/></svg></div><div><b>Voz sincronizada con lo que se ve</b><span>Cada parte del video aparece cuando la voz la nombra. También con tu propia voz grabada.</span></div></div>
+      <div class="funcion revela d1"><div class="icono-caja violeta"><svg class="ico"><use href="#i-subtitulos"/></svg></div><div><b>Subtítulos palabra por palabra</b><span>Con la palabra que se dice resaltada en el color de la marca.</span></div></div>
+      <div class="funcion revela"><div class="icono-caja verde"><svg class="ico"><use href="#i-etiqueta"/></svg></div><div><b>Escenas comerciales</b><span>Precio con impuestos, oferta con fecha, testimonio, antes y después, top y cierre con QR.</span></div></div>
+      <div class="funcion revela d1"><div class="icono-caja"><svg class="ico"><use href="#i-pdf"/></svg></div><div><b>Zoom sobre tu PDF</b><span>Enfoca y resalta las partes de un catálogo, libro o ficha justo cuando se mencionan.</span></div></div>
+      <div class="funcion revela"><div class="icono-caja violeta"><svg class="ico"><use href="#i-video"/></svg></div><div><b>Tu material propio</b><span>Tomas de video, fotos, música y la tipografía de la marca.</span></div></div>
+      <div class="funcion revela d1"><div class="icono-caja verde"><svg class="ico"><use href="#i-lote"/></svg></div><div><b>Producción en lote</b><span>Una hoja de cálculo con productos genera un video por fila.</span></div></div>
+      <div class="funcion revela"><div class="icono-caja"><svg class="ico"><use href="#i-paleta"/></svg></div><div><b>Temas y colores de la marca</b><span>5 temas visuales; los colores salen del logo del cliente.</span></div></div>
+      <div class="funcion revela d1"><div class="icono-caja violeta"><svg class="ico"><use href="#i-musica"/></svg></div><div><b>Música original</b><span>5 estilos generados por ReelDeck, sin derechos de terceros. O tu propia pista.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FORMATOS -->
+<section id="formatos" class="alterna">
+  <div class="envoltura centro">
+    <span class="sobretitulo revela"><svg class="ico"><use href="#i-formatos"/></svg>Formatos</span>
+    <h2 class="revela">Un guion, cuatro formatos</h2>
+    <p class="bajada revela">El mismo video se reacomoda solo para cada red, con su portada.</p>
+    <div class="formatos">
+      <div class="formato revela"><div class="marco m916"></div><b>9:16</b><span>TikTok · Reels · Shorts</span></div>
+      <div class="formato revela d1"><div class="marco m45"></div><b>4:5</b><span>Feed de Instagram</span></div>
+      <div class="formato revela d2"><div class="marco m11"></div><b>1:1</b><span>Feed y anuncios</span></div>
+      <div class="formato revela d3"><div class="marco m169"></div><b>16:9</b><span>YouTube · LinkedIn</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PARA QUIÉN -->
+<section>
+  <div class="envoltura">
+    <span class="sobretitulo revela"><svg class="ico"><use href="#i-usuarios"/></svg>Para quién es</span>
+    <h2 class="revela">¿Es para ti?</h2>
+    <p class="bajada revela">Está pensado para quienes producen muchos videos de marca y ya trabajan con IA.</p>
+    <div class="rejilla r2">
+      <div class="caja revela">
+        <div class="icono-caja verde"><svg class="ico"><use href="#i-tienda"/></svg></div>
+        <h3>Te va a servir si…</h3>
+        <ul class="lista-check">
+          <li><svg class="ico"><use href="#i-check"/></svg><span><b>Haces reels para clientes:</b> agencias, freelancers y community managers con varias marcas.</span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span><b>Vendes muchos productos o cursos:</b> tiendas, academias y editoriales que necesitan un video por producto.</span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span><b>Ya usas Claude Code</b>, o no te asusta seguir una guía de instalación paso a paso.</span></li>
+        </ul>
+      </div>
+      <div class="caja revela d1">
+        <div class="icono-caja violeta"><svg class="ico"><use href="#i-terminal"/></svg></div>
+        <h3>Lo que necesitas</h3>
+        <ul class="lista-check lista-req">
+          <li><svg class="ico"><use href="#i-terminal"/></svg><span><b>Claude Code</b> (requiere una suscripción de Claude).</span></li>
+          <li><svg class="ico"><use href="#i-laptop"/></svg><span><b>Windows</b> (macOS y Linux: en pruebas durante la preventa) con Node.js, Python y ffmpeg. La guía te dice qué instalar.</span></li>
+          <li><svg class="ico"><use href="#i-llave"/></svg><span><b>Una cuenta de voz con licencia</b> para videos de clientes: con Azure Speech son centavos por video y hay un nivel gratuito. La voz gratuita incluida es solo para bocetos.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARACIÓN -->
+<section class="alterna">
+  <div class="envoltura">
+    <span class="sobretitulo revela"><svg class="ico"><use href="#i-escudo"/></svg>Comparación</span>
+    <h2 class="revela">ReelDeck frente a las alternativas</h2>
+    <p class="bajada revela">No reemplaza a un editor creativo. Hace rápido y de forma consistente el trabajo repetitivo.</p>
+    <div class="tabla revela">
+      <table>
+        <thead><tr><th></th><th class="nosotros">ReelDeck</th><th>Apps de video con IA</th><th>Editar a mano</th></tr></thead>
+        <tbody>
+          <tr><td>Costo</td><td class="nosotros" data-col="ReelDeck"><svg class="ico si"><use href="#i-check"/></svg>Pago único + centavos de voz</td><td data-col="Apps con IA">Suscripción mensual con créditos</td><td data-col="A mano">Horas por video</td></tr>
+          <tr><td>Marca del cliente</td><td class="nosotros" data-col="ReelDeck"><svg class="ico si"><use href="#i-check"/></svg>Colores, logo y tipografía propios</td><td data-col="Apps con IA">Plantillas compartidas</td><td data-col="A mano">Depende del editor</td></tr>
+          <tr><td>Desde un PDF o catálogo</td><td class="nosotros" data-col="ReelDeck"><svg class="ico si"><use href="#i-check"/></svg>Zoom sincronizado con la voz</td><td data-col="Apps con IA">Limitado</td><td data-col="A mano">Manual</td></tr>
+          <tr><td>10 productos = 10 videos</td><td class="nosotros" data-col="ReelDeck"><svg class="ico si"><use href="#i-check"/></svg>Una hoja de cálculo</td><td data-col="Apps con IA"><svg class="ico no"><use href="#i-x"/></svg>Uno por uno</td><td data-col="A mano"><svg class="ico no"><use href="#i-x"/></svg>Uno por uno</td></tr>
+          <tr><td>Cambiar un precio</td><td class="nosotros" data-col="ReelDeck"><svg class="ico si"><use href="#i-check"/></svg>Editas un dato y vuelves a producir</td><td data-col="Apps con IA">Rehacer</td><td data-col="A mano">Rehacer</td></tr>
+          <tr><td>Curva de aprendizaje</td><td class="nosotros" data-col="ReelDeck">Media (Claude Code)</td><td data-col="Apps con IA">Baja</td><td data-col="A mano">Alta</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- PRECIO -->
+<section id="precio">
+  <div class="envoltura">
+    <div class="centro">
+      <span class="sobretitulo revela"><svg class="ico"><use href="#i-etiqueta"/></svg>Preventa</span>
+      <h2 class="revela">Acceso anticipado a <span class="clave">precio de lanzamiento</span></h2>
+      <p class="bajada revela">Las primeras 20 licencias salen a USD 39. Después, el precio sube a USD 79.</p>
+    </div>
+    <div class="planes">
+      <div class="plan destacado revela">
+        <span class="tag"><svg class="ico"><use href="#i-estrella"/></svg>20 CUPOS</span>
+        <h3>Acceso anticipado</h3>
+        <div class="monto">USD 39 <small>pago único</small></div>
+        <div class="antes">Precio regular <s>USD 79</s><span class="ahorro">Ahorras 50 %</span></div>
+        <ul>
+          <li><svg class="ico"><use href="#i-check"/></svg><span><b>ReelDeck completo:</b> plugin de Claude Code con motor, guías y ejemplos</span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span><b>1 usuario</b>, en todos tus equipos</span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span>Videos ilimitados para ti <b>y para tus clientes</b></span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span><b>12 meses de actualizaciones</b> y soporte</span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span>Acceso al repositorio privado al instante</span></li>
+          <li><svg class="ico"><use href="#i-check"/></svg><span>Tu opinión define las próximas funciones</span></li>
+        </ul>
+        <a class="boton ancho" href="https://buy.polar.sh/polar_cl_PyzOsaaDMGhXG3q8mPYCIXYgmwcdMd6YI92SC4d64v7">Comprar acceso anticipado <svg class="ico"><use href="#i-flecha"/></svg></a>
+        <!-- Actualiza a mano con cada venta (ancho de la barra = vendidas / 20). Si no lo vas a mantener, borra este bloque. -->
+        <div class="cupos"><div class="barra"><i style="width:0%"></i></div><span>Quedan 20 de 20</span></div>
+        <div class="pago-seguro"><svg class="ico"><use href="#i-candado"/></svg>Pago seguro procesado por Polar</div>
+      </div>
+      <div class="plan info revela d1">
+        <h3>Cómo lo recibes</h3>
+        <ul>
+          <li><svg class="ico"><use href="#i-escudo"/></svg><span>El pago lo procesa <b>Polar</b>, que emite tu comprobante y se encarga de los impuestos.</span></li>
+          <li><svg class="ico"><use href="#i-github"/></svg><span>Al pagar te llega la <b>invitación al repositorio</b> en GitHub y tu clave de licencia.</span></li>
+          <li><svg class="ico"><use href="#i-check-circulo"/></svg><span><b>Garantía de 7 días:</b> si no logras instalarlo con nuestra ayuda, te devolvemos el dinero.</span></li>
+          <li><svg class="ico"><use href="#i-mensaje"/></svg><span>¿Prefieres que hagamos los videos por ti? <a href="https://github.com/fabriciodev26">Escríbenos</a>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREGUNTAS -->
+<section id="preguntas" class="alterna">
+  <div class="envoltura">
+    <div class="centro">
+      <span class="sobretitulo revela"><svg class="ico"><use href="#i-pregunta"/></svg>Preguntas frecuentes</span>
+      <h2 class="revela">Lo que suelen preguntar</h2>
+    </div>
+    <div class="faq" style="margin-top:40px">
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-terminal"/></svg>¿Necesito saber programar?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>No. Le pides los videos a Claude en lenguaje normal y él hace los pasos técnicos. Sí necesitas instalar Claude Code y algunas herramientas; la guía te lleva paso a paso y el soporte te ayuda si te trabas.</p></details>
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-carpeta"/></svg>¿Qué incluye exactamente el pago?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>Acceso al repositorio privado de ReelDeck (el plugin de Claude Code con el motor de video, los scripts, las guías y los ejemplos), una licencia para 1 usuario y 12 meses de actualizaciones y soporte. Después de los 12 meses sigues usando la última versión que recibiste.</p></details>
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-usuarios"/></svg>¿Puedo cobrarle a mis clientes por los videos?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>Sí. Los videos que produces son tuyos o de tus clientes. Lo que no se permite es revender o compartir ReelDeck.</p></details>
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-tarjeta"/></svg>¿Tengo que pagar algo más?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>La suscripción de Claude, que necesitas para usar Claude Code, y la voz con licencia de la cuenta que elijas: con Azure Speech son centavos por video y hay un nivel gratuito mensual. Si tu empresa supera el tamaño que Remotion permite gratis, necesitas además su licencia de empresa.</p></details>
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-musica"/></svg>¿La música y la voz tienen derechos?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>La música la genera ReelDeck y es original. Para la voz usas tu propia cuenta de Azure, ElevenLabs o Fish Audio, con licencia a tu nombre. La voz gratuita incluida es solo para bocetos y deja una marca de agua en el video.</p></details>
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-mensaje"/></svg>¿Funciona en español y para cualquier rubro?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>Sí. Está pensado para español (Perú, México, España…) y sirve para tiendas, academias, servicios, restaurantes o editoriales. La voz y los subtítulos también pueden ir en otros idiomas.</p></details>
+      <details class="pregunta revela"><summary><svg class="ico"><use href="#i-escudo"/></svg>¿Qué pasa si algo no funciona?<span class="mas"><svg class="ico"><use href="#i-mas"/></svg></span></summary><p>Tienes soporte durante 12 meses y garantía de 7 días: si no logras instalarlo con nuestra ayuda, te devolvemos el dinero.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- CIERRE -->
+<section class="final">
+  <div class="envoltura">
+    <div class="caja-final revela">
+      <span class="sobretitulo"><svg class="ico"><use href="#i-cohete"/></svg>Preventa abierta</span>
+      <h2>Haz en minutos el reel que hoy te toma horas</h2>
+      <p class="bajada">20 licencias de acceso anticipado a USD 39. Pago único y 12 meses de actualizaciones.</p>
+      <a class="boton" href="#precio">Quiero mi acceso anticipado <svg class="ico"><use href="#i-flecha"/></svg></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="envoltura">
+    <a class="logo" href="#arriba" style="font-size:18px"><img class="marca" src="img/logo-simbolo.png" alt="" width="28" height="28" style="width:28px;height:28px"><span class="nombre">Reel<span>Deck</span></span></a>
+    <span>© 2026 fabriciodev26</span>
+    <nav aria-label="Enlaces legales"><a href="licencia.html">Licencia</a><a href="https://github.com/fabriciodev26">Contacto</a></nav>
+  </div>
+</footer>
+
+<!-- Barra de compra fija en celular (aparece al bajar de la portada) -->
+<div class="cta-movil" id="cta-movil">
+  <div><b>USD 39</b><small>Preventa · 20 licencias</small></div>
+  <a class="boton chico" href="#precio">Comprar <svg class="ico"><use href="#i-flecha"/></svg></a>
+</div>
+
+<script>
+  // Video: en celular se cambia a la versión 4:5 antes de que se descargue nada (preload="none")
+  (function () {
+    var fig = document.getElementById("video-demo");
+    if (!fig || !window.matchMedia("(max-width: 640px)").matches) return;
+    var v = fig.querySelector("video");
+    v.poster = v.dataset.posterVertical;
+    v.querySelector("source").src = v.dataset.vertical;
+    v.setAttribute("width", "864"); v.setAttribute("height", "1080");
+    v.load();
+    fig.classList.add("vertical");
+  })();
+
+  // Mejora progresiva: sin JavaScript la página se ve completa; con JavaScript, los bloques aparecen al hacer scroll.
+  (function () {
+    var poco = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!("IntersectionObserver" in window) || poco) return;
+    document.documentElement.classList.add("js");
+    var io = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    document.querySelectorAll(".revela").forEach(function (el) { io.observe(el); });
+
+    // barra de compra en celular: aparece después de la portada y se oculta en la sección de precio
+    var barra = document.getElementById("cta-movil");
+    var precio = document.getElementById("precio");
+    function revisar() {
+      var y = window.scrollY, h = window.innerHeight;
+      var r = precio.getBoundingClientRect();
+      var enPrecio = r.top < h && r.bottom > 0;
+      barra.classList.toggle("visible", y > h * 0.8 && !enPrecio);
+    }
+    window.addEventListener("scroll", revisar, { passive: true });
+    revisar();
+
+    // cierra el menú del celular al elegir una sección
+    document.querySelectorAll(".menu-movil a").forEach(function (a) {
+      a.addEventListener("click", function () { a.closest("details").removeAttribute("open"); });
+    });
+  })();
+</script>
+</body>
+</html>
