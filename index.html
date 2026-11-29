@@ -226,6 +226,23 @@
     .video-demo .v-vertical { display: block; }
   }
 
+  /* galería de plantillas por rubro */
+  .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 44px; }
+  .muestra { margin: 0; }
+  .muestra .marco {
+    position: relative; aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--borde2); background: var(--superficie);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    transition: transform .45s var(--curva), box-shadow .45s var(--curva);
+  }
+  .muestra:hover .marco { transform: translateY(-6px); box-shadow: 0 34px 80px rgba(0, 0, 0, .55), 0 0 50px rgba(255, 107, 61, .18); }
+  .muestra video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .muestra figcaption { margin-top: 12px; display: flex; flex-direction: column; gap: 2px; }
+  .muestra figcaption b { font-family: "Sora"; font-size: 16px; }
+  .muestra figcaption span { color: var(--tenue); font-size: 13px; }
+  .galeria-nota { color: var(--tenue); font-size: 14px; text-align: center; margin-top: 26px; }
+  @media (max-width: 900px) { .galeria { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+
   /* ---------- funciones ---------- */
   .funciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .funcion { display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: 18px; border: 1px solid transparent; transition: background .3s, border-color .3s, transform .4s var(--curva); }
@@ -572,6 +589,26 @@
   </div>
 </section>
 
+<!-- GALERÍA DE PLANTILLAS -->
+<section id="plantillas">
+  <div class="envoltura">
+    <div class="centro">
+      <span class="sobretitulo revela"><svg class="ico"><use href="#i-formatos"/></svg>Plantillas por rubro</span>
+      <h2 class="revela">Tu primer video, en minutos</h2>
+      <p class="bajada revela">Le dices a Claude tu rubro, el nombre de tu marca y tu guion. ReelDeck parte de una plantilla con colores, música y escenas listas y la adapta a tu texto.</p>
+    </div>
+    <div class="galeria">
+      <figure class="muestra revela"><div class="marco"><video muted loop playsinline preload="none" poster="video/galeria/restaurante.webp" aria-label="Video de ejemplo para un restaurante"><source src="video/galeria/restaurante.mp4" type="video/mp4"></video></div><figcaption><b>Restaurante</b><span>Menú del día y delivery</span></figcaption></figure>
+      <figure class="muestra revela d1"><div class="marco"><video muted loop playsinline preload="none" poster="video/galeria/inmobiliaria.webp" aria-label="Video de ejemplo para una inmobiliaria"><source src="video/galeria/inmobiliaria.mp4" type="video/mp4"></video></div><figcaption><b>Inmobiliaria</b><span>Proyectos de departamentos</span></figcaption></figure>
+      <figure class="muestra revela d2"><div class="marco"><video muted loop playsinline preload="none" poster="video/galeria/academia.webp" aria-label="Video de ejemplo para una academia"><source src="video/galeria/academia.mp4" type="video/mp4"></video></div><figcaption><b>Academia</b><span>Cursos y talleres</span></figcaption></figure>
+      <figure class="muestra revela"><div class="marco"><video muted loop playsinline preload="none" poster="video/galeria/tienda.webp" aria-label="Video de ejemplo para una tienda online"><source src="video/galeria/tienda.mp4" type="video/mp4"></video></div><figcaption><b>Tienda online</b><span>Productos y ofertas</span></figcaption></figure>
+      <figure class="muestra revela d1"><div class="marco"><video muted loop playsinline preload="none" poster="video/galeria/clinica.webp" aria-label="Video de ejemplo para una clínica"><source src="video/galeria/clinica.mp4" type="video/mp4"></video></div><figcaption><b>Clínica</b><span>Consultorios y salud</span></figcaption></figure>
+      <figure class="muestra revela d2"><div class="marco"><video muted loop playsinline preload="none" poster="video/galeria/evento.webp" aria-label="Video de ejemplo para un evento"><source src="video/galeria/evento.mp4" type="video/mp4"></video></div><figcaption><b>Evento</b><span>Ferias y lanzamientos</span></figcaption></figure>
+    </div>
+    <p class="galeria-nota revela">Marcas y precios de ejemplo. En la página se ven sin sonido; tu video sale con voz, subtítulos y música.</p>
+  </div>
+</section>
+
 <!-- PROBLEMA -->
 <section>
   <div class="envoltura">
@@ -778,6 +815,26 @@
 </div>
 
 <script>
+  // Galería: cada video se reproduce (sin sonido) solo mientras está en pantalla, para no descargar los 6 de golpe.
+  // Sin JavaScript se ven las portadas y se pueden reproducir con los controles.
+  (function () {
+    var vids = document.querySelectorAll(".muestra video");
+    if (!("IntersectionObserver" in window)) {
+      vids.forEach(function (v) { v.controls = true; });
+      return;
+    }
+    var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (quieto) { vids.forEach(function (v) { v.controls = true; }); return; }
+    var obs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else { v.pause(); }
+      });
+    }, { threshold: 0.35 });
+    vids.forEach(function (v) { obs.observe(v); });
+  })();
+
   // Mejora progresiva: sin JavaScript la página se ve completa; con JavaScript, los bloques aparecen al hacer scroll.
   (function () {
     var poco = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
